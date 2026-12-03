@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgoLab · Divide & Conquer Algorithm Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314b8a6'/%3E%3Cpath d='M16 6v8M16 14L8 22M16 14l8 8' stroke='%23051a18' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='16' cy='6' r='3' fill='%23051a18'/%3E%3Ccircle cx='8' cy='23' r='3' fill='%23051a18'/%3E%3Ccircle cx='24' cy='23' r='3' fill='%23051a18'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topbar">
+  <a class="brand" href="#viz" aria-label="AlgoLab home">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M16 7v8M16 15L9 22M16 15l7 7" stroke="#04211e" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle cx="16" cy="7" r="3" fill="#04211e"/><circle cx="9" cy="23" r="3" fill="#04211e"/><circle cx="23" cy="23" r="3" fill="#04211e"/></svg>
+    <span>Algo<b>Lab</b></span>
+  </a>
+  <nav class="tabs" id="tabs" role="tablist">
+    <button role="tab" data-view="viz" class="active">Visualizer</button>
+    <button role="tab" data-view="bench">Benchmark</button>
+    <button role="tab" data-view="lab">D&amp;C Lab</button>
+    <button role="tab" data-view="master">Master Theorem</button>
+    <button role="tab" data-view="about">About</button>
+  </nav>
+  <div class="status" id="status"><span class="dot"></span><span id="statusText">connecting…</span></div>
+</header>
+
+<main>
+<!-- ============================ VISUALIZER ============================ -->
+<section class="view active" id="view-viz">
+  <div class="hero compact">
+    <h1>Watch algorithms <span class="grad">think</span></h1>
+    <p>Step through Merge Sort, Quick Sort and Binary Search, or race two algorithms on the exact same input and count every operation.</p>
+  </div>
+
+  <div class="card controls">
+    <div class="ctl-grid">
+      <label class="field"><span>Algorithm</span>
+        <select id="algoA"></select></label>
+      <label class="field race-only hidden" id="algoBwrap"><span>Race against</span>
+        <select id="algoB"></select></label>
+      <label class="field"><span>Input pattern</span>
+        <select id="pattern">
+          <option value="random">Random</option><option value="sorted">Already sorted</option>
+          <option value="reverse">Reverse sorted</option><option value="nearly">Nearly sorted</option>
+        </select></label>
+      <label class="field" id="targetWrap" style="display:none"><span>Search target</span>
+        <select id="targetMode"><option value="present">In the array</option><option value="absent">Not in the array</option></select></label>
+      <label class="field"><span>Size: <b id="nLabel">40</b></span>
+        <input type="range" id="nSlider" min="8" max="120" value="40"></label>
+      <label class="field"><span>Speed</span>
+        <input type="range" id="speed" min="0" max="100" value="55"></label>
+      <label class="switch race-switch" title="Run two algorithms on identical data side by side">
+        <input type="checkbox" id="race"><span class="slider"></span><span class="sw-label">Race mode</span>
+      </label>
+    </div>
+    <div class="playbar">
+      <div class="btns">
+        <button class="btn" id="btnNew" title="Generate a new input">⟳ New array</button>
+        <button class="btn primary" id="btnRun">▶ Run</button>
+        <button class="btn ghost" id="btnPlay" disabled>⏸ Pause</button>
+        <button class="btn ghost" id="btnBack" disabled title="Step back">⏮</button>
+        <button class="btn ghost" id="btnStep" disabled title="Step forward">⏭</button>
+        <button class="btn ghost" id="btnReset" disabled>↺ Reset</button>
+      </div>
+      <input type="range" id="scrub" min="0" max="0" value="0" disabled aria-label="Timeline">
+    </div>
+  </div>
+
+  <div class="legend-row">
+    <span><i class="lg" style="background:#6d83f2"></i>unsorted</span><span><i class="lg" style="background:#fbbf24"></i>comparing</span>
+    <span><i class="lg" style="background:#fb7185"></i>moved / written</span><span><i class="lg" style="background:#22d3ee"></i>pivot</span>
+    <span><i class="lg" style="background:#34d399"></i>final position</span><span><i class="lg" style="background:#323a5e"></i>not in current sub-problem</span>
+  </div>
+
+  <div class="stage" id="stage"></div>
+  <div class="banner hidden" id="summary"></div>
+</section>
+
+<!-- ============================ BENCHMARK ============================ -->
+<section class="view" id="view-bench">
+  <div class="hero compact">
+    <h1>Benchmark <span class="grad">lab</span></h1>
+    <p>Real timings and exact operation counts. Watch O(n log n) pull away from O(n²) as the input grows.</p>
+  </div>
+  <div class="card controls">
+    <div class="field-block"><span class="lbl">Algorithms</span><div class="chips" id="algoChips"></div></div>
+    <div class="field-block"><span class="lbl">Input sizes (n)</span><div class="chips" id="sizeChips"></div></div>
+    <div class="ctl-grid">
+      <label class="field"><span>Input pattern</span>
+        <select id="bPattern">
+          <option value="random">Random</option><option value="sorted">Already sorted (worst case for naive pivots)</option>
+          <option value="reverse">Reverse sorted</option><option value="nearly">Nearly sorted</option></select></label>
+      <label class="field"><span>Repeats (best-of)</span>
+        <select id="bRepeats"><option>1</option><option selected>3</option><option>5</option></select></label>
+      <div class="field"><span>&nbsp;</span><button class="btn primary" id="bRun">Run benchmark</button></div>
+    </div>
+    <p class="note" id="bNote">Algorithms that need O(n²) time are skipped above n = 8,000 so the demo stays quick.</p>
+  </div>
+
+  <div class="card hidden" id="bOut">
+    <div class="insights" id="insights"></div>
+  </div>
+  <div class="grid two hidden" id="bCharts">
+    <div class="card"><div class="card-head"><h2>Running time</h2>
+      <div class="seg" id="scaleSeg"><button data-s="linear">Linear</button><button class="on" data-s="logarithmic">Log</button></div></div>
+      <div class="chart-box"><canvas id="cTime"></canvas></div><p class="note">Milliseconds (best of the repeats). Gaps mean the run was skipped.</p></div>
+    <div class="card"><div class="card-head"><h2>Comparisons</h2><span class="muted small">machine-independent</span></div>
+      <div class="chart-box"><canvas id="cCmp"></canvas></div><p class="note">Dashed grey lines are the theory: n·log₂n and n²/2.</p></div>
+  </div>
+  <div class="card hidden" id="bTable"><div class="card-head"><h2>Results &amp; growth rate</h2><span class="muted small" id="bMeta"></span></div>
+    <div class="table-wrap"><table class="tbl" id="resTbl"></table></div>
+    <p class="note">Growth exponent = slope of log(time) vs log(n). About 1 means linear / n log n, about 2 means quadratic.</p></div>
+</section>
+
+<!-- ============================ LAB ============================ -->
+<section class="view" id="view-lab">
+  <div class="hero compact">
+    <h1>Divide &amp; Conquer <span class="grad">lab</span></h1>
+    <p>Four classic problems where splitting in half beats the obvious method.</p>
+  </div>
+
+  <div class="grid two">
+    <div class="card" id="invCard">
+      <div class="card-head"><h2>① Counting inversions</h2><span class="tag-o">O(n log n) vs O(n²)</span></div>
+      <p class="blurb">How far is a list from sorted? An <em>inversion</em> is a pair that is out of order, e.g. [2, 4, 1, 3, 5] has 3: (2,1) (4,1) (4,3). D&amp;C counts them during a merge sort.</p>
+      <div class="inline-ctl">
+        <label class="field"><span>n = <b id="invN">1500</b></span><input type="range" id="invSlider" min="100" max="5000" step="100" value="1500"></label>
+        <label class="field"><span>Input</span><select id="invPattern"><option value="random">Random</option><option value="nearly">Nearly sorted</option><option value="reverse">Reverse sorted</option></select></label>
+        <button class="btn primary" id="invRun">Count</button>
+      </div>
+      <div class="result" id="invOut"></div>
+      <div class="example"><b style="font-size:13px">Worked example</b>
+        <div class="arr"><span>2</span><span>4</span><span>1</span><span>3</span><span>5</span></div>
+        <div class="pairs"><span>(2, 1)</span><span>(4, 1)</span><span>(4, 3)</span></div>
+        <p>While merging [2, 4] with [1, 3, 5]: when <b>1</b> is taken from the right half, it jumps over both 2 and 4 (2 inversions at once); when <b>3</b> is taken it jumps over 4 (1 more). Counting whole blocks is what makes it O(n log n) instead of checking every pair.</p></div>
+    </div>
+
+    <div class="card" id="karCard">
+      <div class="card-head"><h2>② Karatsuba multiplication</h2><span class="tag-o">O(n<sup>1.585</sup>) vs O(n²)</span></div>
+      <p class="blurb">Multiplying two n-digit numbers the school way takes n² digit products. Karatsuba makes only 3 recursive multiplications instead of 4.</p>
+      <div class="inline-ctl">
+        <label class="field"><span>Digits</span><select id="karDigits"><option>16</option><option>64</option><option>256</option><option selected>512</option><option>1024</option><option>2048</option></select></label>
+        <button class="btn primary" id="karRun">Multiply</button>
+      </div>
+      <div class="result" id="karOut"></div>
+      <div class="chart-box short"><canvas id="cKar"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card" id="cpCard">
+    <div class="card-head"><h2>③ Closest pair of points</h2><span class="tag-o">O(n log n) vs O(n²)</span></div>
+    <p class="blurb">Split the points by a vertical line, solve each half recursively, then only check a thin strip around the line. <b>Click the canvas to add points.</b></p>
+    <div class="cp-layout">
+      <div>
+        <canvas id="cpCanvas" class="cp-canvas"></canvas>
+        <div class="inline-ctl">
+          <label class="field"><span>Points: <b id="cpN">60</b></span><input type="range" id="cpSlider" min="5" max="400" value="60"></label>
+          <button class="btn primary" id="cpRand">Random points</button>
+          <button class="btn ghost" id="cpClear">Clear</button>
+        </div>
+      </div>
+      <div class="result" id="cpOut"></div>
+    </div>
+  </div>
+
+  <div class="card" id="selCard">
+    <div class="card-head"><h2>④ Randomized selection (QuickSelect)</h2><span class="tag-o">expected O(n)</span></div>
+    <p class="blurb">Find the median <em>without sorting</em>. Pick a random pivot, keep only the side containing the answer. Run it many times: the cost is almost always about 3n comparisons.</p>
+    <div class="inline-ctl">
+      <label class="field"><span>n</span><select id="selN"><option>500</option><option selected>2000</option><option>5000</option></select></label>
+      <label class="field"><span>Find the</span><select id="selWhich"><option value="median">median</option><option value="min">minimum</option><option value="max">maximum</option></select></label>
+      <label class="field"><span>Trials: <b id="selT">150</b></span><input type="range" id="selTrials" min="20" max="300" value="150"></label>
+      <button class="btn primary" id="selRun">Run trials</button>
+    </div>
+    <div class="grid two" style="margin-top:14px">
+      <div class="result" id="selOut"></div>
+      <div class="chart-box short"><canvas id="cSel"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ MASTER THEOREM ============================ -->
+<section class="view" id="view-master">
+  <div class="hero compact">
+    <h1>Master <span class="grad">Theorem</span></h1>
+    <p>Solve recurrences of the form T(n) = a·T(n/b) + O(nᵈ) and see <em>why</em> the answer comes out that way.</p>
+  </div>
+  <div class="card controls">
+    <div class="chips" id="presets"></div>
+    <div class="ctl-grid master-in">
+      <label class="field"><span>a: subproblems</span><input type="number" id="mA" min="1" step="1" value="2"></label>
+      <label class="field"><span>b: shrink factor</span><input type="number" id="mB" min="1.01" step="0.5" value="2"></label>
+      <label class="field"><span>d: work exponent</span><input type="number" id="mD" min="0" step="0.5" value="1"></label>
+    </div>
+    <div class="formula big" id="mFormula"></div>
+  </div>
+  <div class="grid two">
+    <div class="card"><div class="card-head"><h2>Answer</h2></div><div id="mResult"></div></div>
+    <div class="card"><div class="card-head"><h2>Work per level of the recursion tree</h2></div>
+      <div class="chart-box short"><canvas id="cLevels"></canvas></div><p class="note" id="mLevelNote"></p></div>
+  </div>
+</section>
+
+<!-- ============================ ABOUT ============================ -->
+<section class="view" id="view-about">
+  <div class="hero compact"><h1>About <span class="grad">AlgoLab</span></h1><p>A Divide &amp; Conquer toolkit built for the A6 DAA project.</p></div>
+  <div class="card"><div class="card-head"><h2>Complexity cheat-sheet</h2></div>
+    <div class="table-wrap"><table class="tbl">
+      <thead><tr><th>Algorithm</th><th>Recurrence</th><th>Best</th><th>Average</th><th>Worst</th><th>Space</th></tr></thead>
+      <tbody>
+        <tr><td><b>Merge Sort</b></td><td class="num">2T(n/2) + O(n)</td><td class="num">n log n</td><td class="num">n log n</td><td class="num">n log n</td><td class="num">O(n)</td></tr>
+        <tr><td><b>Quick Sort</b> (random pivot)</td><td class="num">T(k) + T(n−k−1) + O(n)</td><td class="num">n log n</td><td class="num">1.39 n log₂n</td><td class="num">n² (very unlikely)</td><td class="num">O(log n)</td></tr>
+        <tr><td><b>Quick Sort</b> (first pivot)</td><td class="num">T(n−1) + O(n) on sorted data</td><td class="num">n log n</td><td class="num">n log n</td><td class="num">n² on sorted input</td><td class="num">O(log n) – O(n)</td></tr>
+        <tr><td><b>Binary Search</b></td><td class="num">T(n/2) + O(1)</td><td class="num">1</td><td class="num">log n</td><td class="num">log n</td><td class="num">O(1)</td></tr>
+        <tr><td><b>Counting inversions</b></td><td class="num">2T(n/2) + O(n)</td><td colspan="3" class="num">n log n (brute force: n²)</td><td class="num">O(n)</td></tr>
+        <tr><td><b>Karatsuba</b></td><td class="num">3T(n/2) + O(n)</td><td colspan="3" class="num">n<sup>1.585</sup> (school method: n²)</td><td class="num">O(n)</td></tr>
+        <tr><td><b>Closest pair</b></td><td class="num">2T(n/2) + O(n)</td><td colspan="3" class="num">n log n (brute force: n²)</td><td class="num">O(n)</td></tr>
+        <tr><td><b>QuickSelect</b></td><td class="num">T(n/2) + O(n) expected</td><td class="num">n</td><td class="num">≈ 3.4 n</td><td class="num">n²</td><td class="num">O(1)</td></tr>
+      </tbody></table></div></div>
+  <div class="grid two">
+    <div class="card"><div class="card-head"><h2>Concepts covered</h2></div>
+      <ul class="plain">
+        <li><b>Divide &amp; Conquer:</b> split, solve recursively, combine.</li>
+        <li><b>Recurrences &amp; the Master Theorem:</b> solved interactively with a recursion-tree view.</li>
+        <li><b>Randomization:</b> random pivots defeat worst-case inputs; expected running time.</li>
+        <li><b>Empirical analysis:</b> timing and operation counts confirm the theory.</li>
+        <li><b>Correctness:</b> 328 automated tests compare every algorithm with a trusted reference.</li>
+      </ul></div>
+    <div class="card"><div class="card-head"><h2>How to read the experiments</h2></div>
+      <ul class="plain">
+        <li>Operation counts (comparisons) do not depend on the computer, so they are the cleanest evidence of complexity.</li>
+        <li>Running times include Python overhead; the built-in sorted() is written in C, so compare <em>growth</em>, not absolute speed.</li>
+        <li>Quick Sort is run on distinct values; many duplicates would need a 3-way partition.</li>
+        <li>O(n²) runs are skipped above n = 8,000 to keep the demo responsive.</li>
+      </ul></div>
+  </div>
+  <div class="card"><div class="card-head"><h2>Tech stack</h2></div><div class="stack">
+    <span><b>Language</b>Python 3</span><span><b>Server</b>Flask</span><span><b>Front-end</b>HTML · CSS · JavaScript (canvas)</span><span><b>Charts</b>Chart.js</span><span><b>Testing</b>328 assertions (tests.py)</span></div></div>
+</section>
+</main>
+
+<footer>AlgoLab · A6 Design &amp; Analysis of Algorithms Project · Vivekananda Global University</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
